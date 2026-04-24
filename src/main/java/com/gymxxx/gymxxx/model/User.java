@@ -6,13 +6,19 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
 import java.time.LocalDate;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 @Entity
 @Table(
@@ -52,6 +58,9 @@ public class User {
     @Column(nullable = false)
     private String password;
 
+    @Column(nullable = false)
+    private boolean activo = true;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Role rol;
@@ -59,6 +68,14 @@ public class User {
     @Enumerated(EnumType.STRING)
     @Column(name = "estado_membresia", length = 20)
     private MembershipStatus estadoMembresia;
+
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(
+            name = "instructor_specialties",
+            joinColumns = @JoinColumn(name = "instructor_id"),
+            inverseJoinColumns = @JoinColumn(name = "tipo_clase_id")
+    )
+    private Set<ClassType> especialidades = new LinkedHashSet<>();
 
     public Long getId() {
         return id;
@@ -132,6 +149,14 @@ public class User {
         this.password = password;
     }
 
+    public boolean isActivo() {
+        return activo;
+    }
+
+    public void setActivo(boolean activo) {
+        this.activo = activo;
+    }
+
     public Role getRol() {
         return rol;
     }
@@ -148,7 +173,15 @@ public class User {
         this.estadoMembresia = estadoMembresia;
     }
 
+    public Set<ClassType> getEspecialidades() {
+        return especialidades;
+    }
+
+    public void setEspecialidades(Set<ClassType> especialidades) {
+        this.especialidades = especialidades;
+    }
+
     public boolean tieneMembresiaActiva() {
-        return rol == Role.MIEMBRO && estadoMembresia == MembershipStatus.ACTIVA;
+        return activo && rol == Role.MIEMBRO && estadoMembresia == MembershipStatus.ACTIVA;
     }
 }
