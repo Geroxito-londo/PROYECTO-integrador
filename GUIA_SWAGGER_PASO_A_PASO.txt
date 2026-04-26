@@ -1,0 +1,894 @@
+GUIA SWAGGER EN EL ORDEN EXACTO US-001 A US-023
+
+BASE DE ESTA GUIA
+
+- Swagger: http://localhost:8082/swagger-ui.html
+- Puerto API: 8082
+- Esta guia esta pensada para el 2026-04-25.
+- Si la haces otro dia, cambia:
+  hoy = fecha actual
+  manana = dia siguiente
+- En esta API, varios casos exitosos devuelven 201 y no 200.
+- No es error: los POST de creacion responden 201 por diseno.
+
+USUARIOS SEMILLA QUE YA EXISTEN
+
+- ADMIN: admin@gymxxx.com / Admin123*
+- RECEPCION: recepcion@gymxxx.com / Recepcion123*
+- MIEMBRO BASE: miembro@gymxxx.com / Miembro123*
+- INSTRUCTOR BASE: instructor@gymxxx.com / Instructor123*
+
+COMO USAR LOS CANDADOS EN SWAGGER
+
+1. Haz login en POST /api/auth/login.
+2. Copia el access_token.
+3. Pulsa Authorize.
+4. Pega el token.
+5. Si Swagger no lo toma solo, pega: Bearer TU_TOKEN
+6. Pulsa Authorize y luego Close.
+7. Cada vez que cambies de rol, vuelve a Authorize y cambia el token.
+
+ACTORES DE DEMO QUE USAREMOS
+
+- MIEMBRO A:
+  es el miembro nuevo que registraras en US-001
+  lo usaremos en US-006, US-007, US-008 y US-009
+
+- MIEMBRO B:
+  es el usuario semilla miembro@gymxxx.com
+  lo usaremos en US-012 hasta US-019
+  esto evita que la cancelacion de US-009 dañe las historias siguientes
+
+VALORES QUE DEBES GUARDAR DURANTE LA DEMO
+
+- TOKEN_ADMIN
+- TOKEN_RECEPCION
+- TOKEN_INSTRUCTOR
+- TOKEN_MIEMBRO_A
+- TOKEN_MIEMBRO_B
+- REFRESH_TOKEN_MIEMBRO_A
+- MIEMBRO_A_ID
+- MIEMBRO_B_ID
+- PLAN_BASICO_ID
+- PLAN_PLUS_ID
+- PLAN_CORTO_ID
+- PLAN_DESCARTABLE_ID
+- MEMBRESIA_A_ID
+- TIPO_YOGA_ID
+- TIPO_PILATES_ID
+- INSTRUCTOR_ID
+- CLASE_MANANA_ID
+- CLASE_HOY_ID
+- RESERVA_MANANA_ID
+- RESERVA_HOY_ID
+- INSTRUCTOR_DEMO_ID
+
+ANTES DE EMPEZAR
+
+1. Levanta la API.
+2. Abre Swagger.
+3. Si repites la demo y algun correo o documento ya existe, cambia el sufijo final.
+
+==================================================
+US-001: REGISTRO DE MIEMBRO
+==================================================
+
+Endpoint:
+- POST /api/auth/register
+
+Body:
+
+{
+  "nombre": "Ana",
+  "apellido": "US001",
+  "documento": "DOC-US001-01",
+  "email": "ana.us001.demo@gymxxx.com",
+  "telefono": "3001234567",
+  "fecha_nacimiento": "1998-05-20",
+  "contacto_emergencia": "Maria US001",
+  "password": "Password123"
+}
+
+Resultado esperado:
+- 201 Created
+
+Que debes guardar de la respuesta:
+- user_id = MIEMBRO_A_ID
+- access_token = TOKEN_MIEMBRO_A
+- refresh_token = REFRESH_TOKEN_MIEMBRO_A
+
+Que debes revisar:
+- rol = MIEMBRO
+- estado_membresia = PENDIENTE
+
+==================================================
+US-002: LOGIN
+==================================================
+
+Para esta historia usa el ADMIN, porque lo vas a necesitar enseguida.
+
+Endpoint:
+- POST /api/auth/login
+
+Body:
+
+{
+  "email": "admin@gymxxx.com",
+  "password": "Admin123*"
+}
+
+Resultado esperado:
+- 200 OK
+
+Que debes guardar:
+- access_token = TOKEN_ADMIN
+
+Luego:
+1. Pulsa Authorize.
+2. Pega TOKEN_ADMIN.
+3. Cierra la ventana.
+
+==================================================
+US-003: REFRESH TOKEN
+==================================================
+
+Endpoint:
+- POST /api/auth/refresh
+
+Body:
+
+{
+  "refresh_token": "REFRESH_TOKEN_MIEMBRO_A"
+}
+
+Importante:
+- Reemplaza REFRESH_TOKEN_MIEMBRO_A por el valor real copiado en US-001.
+
+Resultado esperado:
+- 200 OK
+
+Opcional para mostrar el criterio de error:
+- manda un refresh_token inventado
+- debe responder 401
+
+==================================================
+US-004: CRUD DE PLANES
+==================================================
+
+Usa el candado del ADMIN.
+
+Paso 1. Listar planes activos
+- GET /api/admin/plans
+- Resultado esperado: 200 OK
+- Guarda:
+  el id de Plan Basico = PLAN_BASICO_ID
+  el id de Plan Plus = PLAN_PLUS_ID
+
+Paso 2. Crear un plan corto para usarlo despues en US-006 y US-007
+- POST /api/admin/plans
+
+Body:
+
+{
+  "nombre": "Plan Express Demo",
+  "descripcion": "Plan corto para demo de asignacion y renovacion.",
+  "duracion_dias": 3,
+  "precio": 29.90,
+  "max_clases_grupales": 2,
+  "incluye_casillero": false
+}
+
+Resultado esperado:
+- 201 Created
+
+Guarda:
+- id = PLAN_CORTO_ID
+
+Paso 3. Actualizar ese plan corto
+- PUT /api/admin/plans/{planId}
+- En planId pon PLAN_CORTO_ID
+
+Body:
+
+{
+  "nombre": "Plan Express Demo",
+  "descripcion": "Plan corto actualizado para demo.",
+  "duracion_dias": 3,
+  "precio": 34.90,
+  "max_clases_grupales": 2,
+  "incluye_casillero": false
+}
+
+Resultado esperado:
+- 200 OK
+
+Paso 4. Crear un plan extra solo para desactivarlo
+- POST /api/admin/plans
+
+Body:
+
+{
+  "nombre": "Plan Temporal Desactivar",
+  "descripcion": "Plan que se usa solo para mostrar desactivacion.",
+  "duracion_dias": 10,
+  "precio": 19.90,
+  "max_clases_grupales": 1,
+  "incluye_casillero": false
+}
+
+Resultado esperado:
+- 201 Created
+
+Guarda:
+- id = PLAN_DESCARTABLE_ID
+
+Paso 5. Desactivar el plan extra
+- DELETE /api/admin/plans/{planId}
+- En planId pon PLAN_DESCARTABLE_ID
+
+Resultado esperado:
+- 200 OK
+
+==================================================
+US-005: VER PLANES DISPONIBLES
+==================================================
+
+Endpoint:
+- GET /api/public/plans
+
+Resultado esperado:
+- 200 OK
+
+Que debes mostrar:
+- salen los planes activos
+- vienen ordenados por precio ascendente
+- no necesita candado
+
+==================================================
+US-006: ASIGNAR MEMBRESIA
+==================================================
+
+Primero consigue token de recepcion.
+
+Paso previo A. Login de recepcion
+- POST /api/auth/login
+
+Body:
+
+{
+  "email": "recepcion@gymxxx.com",
+  "password": "Recepcion123*"
+}
+
+Resultado esperado:
+- 200 OK
+
+Guarda:
+- access_token = TOKEN_RECEPCION
+
+Paso previo B. Abre el candado con TOKEN_RECEPCION
+
+Paso principal. Asignar membresia al MIEMBRO A
+- POST /api/reception/memberships
+
+Body:
+
+{
+  "miembro_id": MIEMBRO_A_ID,
+  "plan_id": PLAN_CORTO_ID,
+  "fecha_inicio": "2026-04-25",
+  "metodo_pago": "EFECTIVO",
+  "referencia_pago": "PAGO-US006-001"
+}
+
+Importante:
+- reemplaza MIEMBRO_A_ID y PLAN_CORTO_ID por los ids reales
+
+Resultado esperado:
+- 201 Created
+
+Guarda:
+- id = MEMBRESIA_A_ID
+
+Que debes mostrar:
+- estado = ACTIVA
+- fecha_fin calculada automaticamente segun el plan
+
+Opcional para demostrar la regla de solapamiento:
+- repite el mismo POST
+- la nueva fecha_inicio se corre para despues de la fecha_fin actual
+
+==================================================
+US-007: RENOVAR MEMBRESIA
+==================================================
+
+Usa el mismo candado de RECEPCION.
+
+Como el plan corto dura 3 dias, esta membresia ya califica para renovacion.
+
+Endpoint:
+- POST /api/reception/memberships/renew
+
+Body:
+
+{
+  "miembro_id": MIEMBRO_A_ID,
+  "plan_id": PLAN_BASICO_ID,
+  "metodo_pago": "TRANSFERENCIA",
+  "referencia_pago": "PAGO-US007-001"
+}
+
+Resultado esperado:
+- 201 Created
+
+Que debes mostrar:
+- la nueva fecha_inicio queda despues de la fecha_fin anterior
+- se puede cambiar el plan
+
+==================================================
+US-008: VER MI MEMBRESIA
+==================================================
+
+Abre el candado con TOKEN_MIEMBRO_A.
+
+Endpoint:
+- GET /api/member/membership/me
+
+Resultado esperado:
+- 200 OK
+
+Que debes mostrar:
+- estado
+- plan_actual
+- fecha_inicio
+- fecha_fin
+- dias_restantes
+- clases_grupales_disponibles
+- clases_grupales_usadas
+
+Nota:
+- si en US-007 cambiaste a otro plan, aqui veras la membresia actual que esta corriendo hoy
+
+==================================================
+US-009: CANCELAR MEMBRESIA
+==================================================
+
+Abre el candado con TOKEN_ADMIN.
+
+Endpoint:
+- PUT /api/admin/memberships/{membershipId}/cancel
+
+En membershipId pon:
+- MEMBRESIA_A_ID
+
+Body:
+
+{
+  "motivo_cancelacion": "Solicitud del miembro"
+}
+
+Resultado esperado:
+- 200 OK
+
+Que debes mostrar:
+- estado = CANCELADA
+- fecha_cancelacion
+- motivo_cancelacion
+
+==================================================
+US-010: CRUD DE TIPOS DE CLASE
+==================================================
+
+Usa el candado del ADMIN.
+
+Paso 1. Listar tipos existentes
+- GET /api/admin/class-types
+- Resultado esperado: 200 OK
+- Guarda el id de Yoga = TIPO_YOGA_ID
+
+Paso 2. Crear un tipo nuevo
+- POST /api/admin/class-types
+
+Body:
+
+{
+  "nombre": "Pilates Demo",
+  "descripcion": "Clase para demo en Swagger.",
+  "duracion_minutos": 50,
+  "capacidad_maxima": 16,
+  "requiere_reserva": true
+}
+
+Resultado esperado:
+- 201 Created
+
+Guarda:
+- id = TIPO_PILATES_ID
+
+Paso 3. Actualizar ese tipo
+- PUT /api/admin/class-types/{classTypeId}
+- En classTypeId pon TIPO_PILATES_ID
+
+Body:
+
+{
+  "nombre": "Pilates Demo Pro",
+  "descripcion": "Clase actualizada para demo.",
+  "duracion_minutos": 55,
+  "capacidad_maxima": 18,
+  "requiere_reserva": true
+}
+
+Resultado esperado:
+- 200 OK
+
+Paso 4. Desactivar ese tipo
+- DELETE /api/admin/class-types/{classTypeId}
+- En classTypeId pon TIPO_PILATES_ID
+
+Resultado esperado:
+- 200 OK
+
+==================================================
+US-011: PROGRAMAR CLASE
+==================================================
+
+Primero saca el id del instructor base.
+
+Paso previo A. Login como instructor base
+- POST /api/auth/login
+
+Body:
+
+{
+  "email": "instructor@gymxxx.com",
+  "password": "Instructor123*"
+}
+
+Resultado esperado:
+- 200 OK
+
+Guarda:
+- access_token = TOKEN_INSTRUCTOR
+- user_id = INSTRUCTOR_ID
+
+Paso previo B. Vuelve a poner el candado con TOKEN_ADMIN
+
+Paso principal 1. Programar clase de manana
+- POST /api/admin/group-classes
+
+Body:
+
+{
+  "tipo_clase_id": TIPO_YOGA_ID,
+  "instructor_id": INSTRUCTOR_ID,
+  "fecha": "2026-04-26",
+  "hora_inicio": "10:00:00",
+  "sala": "Sala A"
+}
+
+Resultado esperado:
+- 201 Created
+
+Guarda:
+- id = CLASE_MANANA_ID
+
+Paso principal 2. Programar clase de hoy para usarla despues en asistencia
+- POST /api/admin/group-classes
+
+Body:
+
+{
+  "tipo_clase_id": TIPO_YOGA_ID,
+  "instructor_id": INSTRUCTOR_ID,
+  "fecha": "2026-04-25",
+  "hora_inicio": "20:00:00",
+  "sala": "Sala B"
+}
+
+Resultado esperado:
+- 201 Created
+
+Guarda:
+- id = CLASE_HOY_ID
+
+Importante:
+- si ya paso esa hora, usa otra hora futura del mismo dia
+
+==================================================
+US-012: VER CLASES DISPONIBLES
+==================================================
+
+Preparacion obligatoria para estas historias:
+- US-012
+- US-013
+- US-014
+- US-017
+- US-018
+- US-019
+
+Vamos a usar el MIEMBRO B, que es el usuario semilla.
+
+Paso previo A. Login del MIEMBRO B
+- POST /api/auth/login
+
+Body:
+
+{
+  "email": "miembro@gymxxx.com",
+  "password": "Miembro123*"
+}
+
+Resultado esperado:
+- 200 OK
+
+Guarda:
+- access_token = TOKEN_MIEMBRO_B
+- user_id = MIEMBRO_B_ID
+
+Paso previo B. Pon el candado con TOKEN_RECEPCION
+
+Paso previo C. Asignale membresia activa al MIEMBRO B
+- POST /api/reception/memberships
+
+Body:
+
+{
+  "miembro_id": MIEMBRO_B_ID,
+  "plan_id": PLAN_BASICO_ID,
+  "fecha_inicio": "2026-04-25",
+  "metodo_pago": "EFECTIVO",
+  "referencia_pago": "PAGO-US012-001"
+}
+
+Resultado esperado:
+- 201 Created
+
+Paso principal D. Pon el candado con TOKEN_MIEMBRO_B
+
+Paso principal E. Ver clases disponibles
+- GET /api/member/group-classes/available
+
+Resultado esperado:
+- 200 OK
+
+Que debes mostrar:
+- tipo_clase
+- instructor
+- fecha
+- hora_inicio
+- sala
+- cupos_disponibles
+
+Opcional:
+- usa filtros tipo_clase_id, instructor_id o fecha
+
+==================================================
+US-013: RESERVAR CLASE
+==================================================
+
+Usa el candado del MIEMBRO B.
+
+Paso 1. Reservar la clase de manana
+- POST /api/member/group-classes/{classId}/reservations
+- En classId pon CLASE_MANANA_ID
+
+Resultado esperado:
+- 201 Created
+
+Guarda:
+- id = RESERVA_MANANA_ID
+
+Paso 2. Reservar tambien la clase de hoy para dejar lista la asistencia de US-015
+- POST /api/member/group-classes/{classId}/reservations
+- En classId pon CLASE_HOY_ID
+
+Resultado esperado:
+- 201 Created
+
+Guarda:
+- id = RESERVA_HOY_ID
+
+==================================================
+US-014: CANCELAR RESERVA
+==================================================
+
+Usa el candado del MIEMBRO B.
+
+Endpoint:
+- PUT /api/member/group-classes/{classId}/reservations/cancel
+
+En classId pon:
+- CLASE_MANANA_ID
+
+Resultado esperado:
+- 200 OK
+
+Que debes mostrar:
+- estado = CANCELADA
+
+Importante:
+- esta cancelacion funciona solo si faltan mas de 2 horas para la clase
+
+==================================================
+US-015: REGISTRAR ASISTENCIA A CLASE
+==================================================
+
+Pon el candado con TOKEN_INSTRUCTOR.
+
+Endpoint:
+- PUT /api/instructor/group-classes/{classId}/attendance
+
+En classId pon:
+- CLASE_HOY_ID
+
+Body:
+
+{
+  "asistencias": [
+    {
+      "reserva_id": RESERVA_HOY_ID,
+      "estado": "ASISTIO"
+    }
+  ]
+}
+
+Resultado esperado:
+- 200 OK
+
+Que debes mostrar:
+- la reserva cambia a ASISTIO
+- la clase queda en estado COMPLETADA
+
+==================================================
+US-016: VER MIS CLASES (INSTRUCTOR)
+==================================================
+
+Usa el candado del INSTRUCTOR.
+
+Endpoint:
+- GET /api/instructor/group-classes/me
+
+Resultado esperado:
+- 200 OK
+
+Que debes mostrar:
+- tipo_clase
+- fecha
+- hora_inicio
+- sala
+- cantidad_reservas
+- miembros_inscritos
+
+==================================================
+US-017: CHECK-IN DE MIEMBRO
+==================================================
+
+Pon el candado con TOKEN_RECEPCION.
+
+Endpoint:
+- POST /api/reception/check-ins/entry
+
+Body:
+
+{
+  "documento": "MIEM-001"
+}
+
+Resultado esperado:
+- 200 OK
+
+Que debes mostrar:
+- registro_realizado = true
+- miembro
+- documento
+- plan_actual
+- estado_membresia
+- hora_entrada
+
+==================================================
+US-018: CHECK-OUT DE MIEMBRO
+==================================================
+
+Usa el mismo candado de RECEPCION.
+
+Endpoint:
+- POST /api/reception/check-ins/exit
+
+Body:
+
+{
+  "documento": "MIEM-001"
+}
+
+Resultado esperado:
+- 200 OK
+
+Que debes mostrar:
+- registro_realizado = true
+- hora_salida
+- duracion_minutos
+
+==================================================
+US-019: HISTORIAL DE ASISTENCIA
+==================================================
+
+Pon el candado con TOKEN_MIEMBRO_B.
+
+Endpoint:
+- GET /api/member/check-ins/history
+
+Resultado esperado:
+- 200 OK
+
+Que debes mostrar:
+- total_visitas_mes
+- historial
+- fecha
+- hora_entrada
+- hora_salida
+- duracion_minutos
+
+==================================================
+US-020: CRUD DE INSTRUCTORES
+==================================================
+
+Pon el candado con TOKEN_ADMIN.
+
+Paso 1. Crear instructor
+- POST /api/admin/instructors
+
+Body:
+
+{
+  "nombre": "Sara",
+  "apellido": "Lopez",
+  "documento": "INST-US020-01",
+  "email": "sara.us020.demo@gymxxx.com",
+  "telefono": "3015555555",
+  "fecha_nacimiento": "1991-06-10",
+  "contacto_emergencia": "Contacto Sara",
+  "especialidades": [TIPO_YOGA_ID]
+}
+
+Resultado esperado:
+- 201 Created
+
+Guarda:
+- id = INSTRUCTOR_DEMO_ID
+
+Paso 2. Listar instructores
+- GET /api/admin/instructors
+- Resultado esperado: 200 OK
+
+Paso 3. Filtrar por especialidad
+- GET /api/admin/instructors?especialidad_id=TIPO_YOGA_ID
+- Resultado esperado: 200 OK
+
+Paso 4. Actualizar instructor
+- PUT /api/admin/instructors/{instructorId}
+- En instructorId pon INSTRUCTOR_DEMO_ID
+
+Body:
+
+{
+  "nombre": "Sara",
+  "apellido": "Lopez Diaz",
+  "documento": "INST-US020-01",
+  "email": "sara.us020.actualizada@gymxxx.com",
+  "telefono": "3015555556",
+  "fecha_nacimiento": "1991-06-10",
+  "contacto_emergencia": "Contacto Sara",
+  "especialidades": [TIPO_YOGA_ID]
+}
+
+Resultado esperado:
+- 200 OK
+
+Paso 5. Desactivar instructor
+- DELETE /api/admin/instructors/{instructorId}
+- En instructorId pon INSTRUCTOR_DEMO_ID
+
+Resultado esperado:
+- 200 OK
+
+==================================================
+US-021: REPORTE DE ASISTENCIA
+==================================================
+
+Usa el candado del ADMIN.
+
+Endpoint:
+- GET /api/admin/reports/attendance
+
+Parametros:
+- fecha_inicio = 2026-04-24
+- fecha_fin = 2026-04-25
+
+Resultado esperado:
+- 200 OK
+
+Que debes mostrar:
+- total_check_ins
+- promedio_diario
+- hora_pico
+- dia_mas_concurrido
+
+==================================================
+US-022: REPORTE DE MEMBRESIAS
+==================================================
+
+Usa el candado del ADMIN.
+
+Endpoint:
+- GET /api/admin/reports/memberships
+
+Parametros:
+- fecha_inicio = 2026-03-26
+- fecha_fin = 2026-04-25
+
+Resultado esperado:
+- 200 OK
+
+Que debes mostrar:
+- total_membresias_activas
+- por_vencer_proximos_7_dias
+- vencidas_ultimo_mes
+- ingresos_por_plan
+
+==================================================
+US-023: SERVICIO DE METRICAS
+==================================================
+
+No necesita candado.
+
+Paso 1. Ocupacion actual
+- GET /api/v1/metrics/occupancy
+- Resultado esperado: 200 OK
+
+Que debes mostrar:
+- miembros_actualmente_en_gimnasio
+
+Paso 2. Resumen de clases del dia
+- GET /api/v1/metrics/classes/today
+- Resultado esperado: 200 OK
+
+Que debes mostrar:
+- total_clases_hoy
+- programadas
+- completadas
+- reservas_activas
+
+Nota importante:
+- como US-018 ya hizo check-out, occupancy puede quedar en 0
+- eso tambien sirve para demostrar que la metrica se actualizo despues del check-in y del check-out
+
+RESUMEN RAPIDO DE CODIGOS EXITOSOS
+
+- 200 OK:
+  login
+  refresh
+  consultas
+  updates
+  cancelaciones
+  check-in
+  check-out
+  reportes
+  metricas
+
+- 201 Created:
+  register
+  crear plan
+  asignar membresia
+  renovar membresia
+  crear tipo de clase
+  programar clase
+  reservar clase
+  crear instructor
+
+SI ALGO TE FALLA EN LA DEMO
+
+- Si te sale conflicto por email o documento repetido, cambia el email y el documento del JSON.
+- Si la clase de hoy no deja reservar, cambia hora_inicio por una hora futura del mismo dia.
+- Si la cancelacion de reserva falla, revisa que falten mas de 2 horas para la clase.
+- Si el check-in falla, revisa que el MIEMBRO B ya tenga membresia activa.
